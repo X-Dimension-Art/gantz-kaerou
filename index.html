@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>帰ろう｜GANTZ ファンゲーム</title>
+<meta name="description" content="燃える東京の空を飛んで、多恵を連れて帰る。Fly through burning Tokyo and bring Tae home. Play in the browser, phone or computer."><meta property="og:type" content="website"><meta property="og:site_name" content="@X_DimensionNews"><meta property="og:title" content="帰ろう｜GANTZ ファンゲーム"><meta property="og:description" content="燃える東京の空を飛んで、多恵を連れて帰る。Fly through burning Tokyo and bring Tae home. Play in the browser, phone or computer."><meta property="og:url" content="https://x-dimension-art.github.io/gantz-kaerou/"><meta property="og:image" content="https://x-dimension-art.github.io/gantz-kaerou/preview.png?v=4b85d355"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:site" content="@X_DimensionNews"><meta name="twitter:title" content="帰ろう｜GANTZ ファンゲーム"><meta name="twitter:description" content="燃える東京の空を飛んで、多恵を連れて帰る。Fly through burning Tokyo and bring Tae home. Play in the browser, phone or computer."><meta name="twitter:image" content="https://x-dimension-art.github.io/gantz-kaerou/preview.png?v=4b85d355"><link rel="canonical" href="https://x-dimension-art.github.io/gantz-kaerou/">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0606">
+<link rel="icon" href="data:,">
+<link rel="preload" as="image" href="./assets/ui/boot.webp" fetchpriority="high"><link rel="preload" as="image" href="./assets/ui/title.webp">
+<link rel="stylesheet" href="./style.css?v=4b85d355">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
+</head>
+<body>
+<div id="stage">
+<canvas id="scene"></canvas>
+<canvas id="hud"></canvas>
+<div id="ui"></div>
+<div id="boot"><p><span>0</span>%</p></div>
+</div>
+<script>window.__boot=k=>{const e=document.getElementById("boot");if(!e)return;e.style.setProperty("--k",k);e.querySelector("span").textContent=Math.round(k*100)}</script>
+<script src="./src/loading.js?v=4b85d355"></script>
+<script type="module" src="./src/main.js?v=4b85d355"></script>
+</body>
+</html>

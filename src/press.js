@@ -1,0 +1,81 @@
+import*as v from"three";import{uAir as V}from"./look/air.js?v=4b85d355";const w=v.Vector3,b=Math.random,g=(M,e)=>M+(e-M)*b(),A=Math.PI*2,U=new w(0,1,0),T=new w,tt=new w,D=5,F=24,L=1300,C=.08,_=.25,I=.62,N=[.34,.335,.325],j={ship:0,ground:0,walker:1},W={transparent:!0,depthWrite:!1,fog:!0,blending:v.CustomBlending,blendEquation:v.AddEquation,blendSrc:v.OneFactor,blendDst:v.OneMinusSrcAlphaFactor},O=()=>({...v.UniformsUtils.clone(v.UniformsLib.fog),uAir:V}),X="float h1(float n){ return fract(sin(n * 127.1 + 3.7) * 4375.85); } float h2(float a, float b){ return fract(sin(a * 12.9898 + b * 78.233) * 4375.85); }",G=`attribute vec4 iP, iT; varying vec3 vP; varying vec4 vI, vT; varying float vSpread;
+#include <fog_pars_vertex>
+void main(){
+  float age = iT.x, t = position.y, y, rad = iP.w, sp = 0.0; vI = iP; vT = iT;
+  if (iT.y > 1.5) { rad *= mix(1.9, 1.02, age * age); y = iT.z + mix(12.0, 210.0, t); }
+  else {
+    float q = clamp((age - ${_}) / ${(I-_).toFixed(3)}, 0.0, 1.0); rad *= 1.0 - 0.45 * q * q; rad *= 1.0 + 0.10 * exp(-age * 30.0);
+    float m = max(iT.z, iP.z + 1.0), s = t * 2.0 - 1.0; y = s < 0.0 ? mix(m, iP.z, pow(-s, 1.8)) : mix(m, ${L.toFixed(1)}, pow(s, 2.4));
+    if (iT.y > 0.5) { float d = (m + rad * 0.55 - y) / rad; sp = smoothstep(0.0, 0.55, d) * exp(-max(d - 0.55, 0.0) * 0.55); rad *= 1.0 + 0.55 * sp; }
+  }
+  vSpread = sp; vP = vec3(position.x * rad, y, position.z * rad); vec4 mvPosition = viewMatrix * vec4(vP.x + iP.x, y, vP.z + iP.y, 1.0); gl_Position = projectionMatrix * mvPosition; vP.xz /= rad;
+  #include <fog_vertex>
+}`,H=`varying vec3 vP; varying vec4 vI, vT; varying float vSpread;
+#include <fog_pars_fragment>
+${X}
+float band(float u, float y, float N, float len, float w){ float x = u * N, i = floor(x), f = x - i, s = vT.w * 17.0; float a, b; { float c = mod(i, N) + s, v = y / (len * (0.6 + h1(c))) + h1(c + 9.0) * 40.0, k = floor(v); a = mix(h2(c, k), h2(c, k + 1.0), smoothstep(0.25, 0.75, v - k)); }
+  { float c = mod(i + 1.0, N) + s, v = y / (len * (0.6 + h1(c))) + h1(c + 9.0) * 40.0, k = floor(v); b = mix(h2(c, k), h2(c, k + 1.0), smoothstep(0.25, 0.75, v - k)); }
+  return (mix(a, b, smoothstep(0.1, 0.9, f)) - 0.5) * (1.0 - smoothstep(0.25, 0.9, w * N)); }
+vec2 over(vec2 lo, float s, float k){ float d = smoothstep(0.02, 0.44, -s) * k, l = smoothstep(0.03, 0.46, s) * k, a = max(d, l); return vec2(mix(lo.x, l > d ? 1.0 : 0.0, a), a + lo.y * (1.0 - a)); }
+void main(){
+  float age = vT.x, kind = vT.y, y = vP.y; vec2 p = normalize(vP.xz); float w = length(fwidth(vP.xz)) / 6.2832; float u = atan(p.y, p.x) / 6.2832 + 0.5;
+  vec2 d = normalize(vAirR.xz + 1e-5); float c = clamp(-dot(p, d), 0.0, 1.0); vec2 p2 = p + d * 2.0 * c; float u2 = atan(p2.y, p2.x) / 6.2832 + 0.5; float yb = y + (vI.w * 2.0 * c) * vAirR.y / max(length(vAirR.xz), 1.0);
+  float run = age * 2600.0, a, li, come; vec3 col;
+  if (kind > 1.5) { 
+    float t = (y - vT.z - 12.0) / 198.0, s = band(u, y + age * 260.0, 60.0, 60.0, w) + band(u2, y + age * 200.0, 34.0, 90.0, w); a = c * (0.42 + 1.1 * max(-s, 0.0)) * age * smoothstep(0.0, 0.16, t) * (1.0 - smoothstep(0.55, 1.0, t)); a += 0.9 * age * max(s - 0.2, 0.0) * smoothstep(0.0, 0.2, t) * (1.0 - t); li = smoothstep(0.2, 0.5, s) * 0.9; col = vec3(li) + vec3(0.02, 0.026, 0.034);
+  } else {
+    float s1 = band(u, y + run, 310.0, 90.0, w) * 0.95 + band(u, y + run * 0.8, 128.0, 150.0, w) * 0.8 + band(u, y + run * 1.2, 37.0, 260.0, w) * 0.5;
+    float fa = smoothstep(0.0025, 0.014, w); s1 = s1 * (1.0 + 0.9 * fa) + band(u, y + run, 13.0, 380.0, w * 0.5) * 1.5 * fa;
+    #ifdef LOW
+    float s2 = band(u2, yb + run * 0.9, 74.0, 180.0, w) * 1.2;
+    #else
+    float s2 = band(u2, yb + run * 0.9, 140.0, 160.0, w) * 0.8 + band(u2, yb + run, 48.0, 260.0, w) * 0.8;
+    #endif
+    vec2 o = vec2(0.42 - 0.2 * fa, (0.30 + 0.25 * fa) * c); o = over(o, s2, 0.72); o = over(o, s1, 0.96);
+    float e = 1.0 - c, ew = fwidth(c) * 1.2; float rim = 1.0 - smoothstep(0.10 + ew, 0.17 + ew * 2.0, c), ink = (1.0 - smoothstep(0.24 + ew, 0.42 + ew * 2.0, c)) * (1.0 - rim); o = mix(o, vec2(0.05, 1.0), ink * 0.62 * (1.0 - 0.7 * vSpread)); o = mix(o, vec2(1.0, 1.0), rim * 0.80 * (1.0 - vSpread));
+    float q = clamp((age - ${_}) / ${(I-_).toFixed(3)}, 0.0, 1.0), n = h1(floor(u * 90.0) + vT.w * 31.0) * 0.7 + h1(floor(u * 23.0) + vT.w * 13.0) * 0.3;
+    float front = ${L.toFixed(1)} - (${L.toFixed(1)} - vI.z) * min(1.0, age / ${C}); come = smoothstep(front - 1.0, front + 30.0 * step(age, ${C}), y + 1.0); a = o.y;
+    float tear = q * 1.25; a *= 1.0 - smoothstep(n - 0.05, n + 0.18, tear - 0.12); a *= 1.0 - smoothstep(0.0, 160.0, y - vI.z - mix(1600.0, 40.0 + 260.0 * n, smoothstep(0.0, 0.7, q)));
+    li = o.x; float foot = exp(-(y - vI.z) / (vI.w * 0.35)); li = mix(li, 0.9, foot * 0.45); a = mix(a, max(a, 0.75), foot * (1.0 - q)); a *= 1.0 - vSpread * (0.30 + 0.6 * smoothstep(0.35, 0.7, n) + 0.4 * (1.0 - smoothstep(0.0, 0.4, c))); a = max(a, 0.9 * smoothstep(0.35, 0.95, vSpread) * smoothstep(0.1, 0.35, s1) * (1.0 - q)); a *= come;
+    float first = exp(-max(age - 0.05, 0.0) * 16.0) * 0.25; li = min(1.0, li + first * li); col = mix(vec3(0.012, 0.016, 0.024), vec3(1.10, 1.14, 1.20), li * li);
+  }
+  if (a < 0.004) discard; gl_FragColor = vec4(col, 1.0);
+  #include <fog_fragment>
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, col, kind > 1.5 ? 0.7 : 0.38);   
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  gl_FragColor = vec4(gl_FragColor.rgb * a, a);
+}`,Q=`attribute vec4 iP, iT, iB; varying vec2 vQ; varying vec4 vT, vB; varying float vR;
+#include <fog_pars_vertex>
+void main(){
+  vec2 q = position.xy * 2.5; vQ = q; vT = iT; vB = iB; vR = iP.w; vec4 mvPosition = viewMatrix * vec4(iP.x + q.x * iP.w, iP.y + 0.12, iP.z + q.y * iP.w, 1.0); gl_Position = projectionMatrix * mvPosition;
+  float d = max(-mvPosition.z, 1.0); gl_Position.z -= clamp(d * 0.05, 0.3, 8.0) / d;
+  #include <fog_vertex>
+}`,K=`varying vec2 vQ; varying vec4 vT, vB; varying float vR;
+#include <fog_pars_fragment>
+${X}
+float n2(vec2 p){ vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i.x, i.y), h2(i.x + 1.0, i.y), f.x), mix(h2(i.x, i.y + 1.0), h2(i.x + 1.0, i.y + 1.0), f.x), f.y); }
+float crack(float an, float r, float N, float len, float w, float px){ float x = an * N, i = floor(x), m = mod(i, N) + vT.y * 50.0, k = h1(m), L = 1.0 + len * (0.25 + 0.75 * k * k); float c = 0.5 + 0.3 * (h1(m + 5.0) - 0.5) + 0.42 * (n2(vec2(r * 5.0, m * 3.0)) - 0.5) + 0.2 * (n2(vec2(r * 17.0, m)) - 0.5); float g = abs(x - i - c) / N * 6.2832 * r, ww = w * max(0.0, (L - r) / (L - 1.0)); return (1.0 - smoothstep(ww, ww + px, g)) * step(r, L) * min(1.0, ww / px * 1.6 + 0.15); }
+vec3 RIM(vec2 q){ float s = dot(normalize(q), normalize(uAir[3].xz + 1e-4)); return vec3(0.98, 0.99, 1.0) * (0.34 + 0.76 * smoothstep(0.5, -0.8, s)) * (0.75 + 0.5 * n2(q * 14.0)); }
+void main(){
+  vec2 q = vQ; float r = length(q), px = max(length(fwidth(q)) * 0.7, 1e-4), age = vT.x, edge = 1.0; if (vB.z > 0.0) { vec2 b = vec2(vT.z * q.x - vT.w * q.y, vT.w * q.x + vT.z * q.y) * vR - vB.xy; vec2 o = abs(b) - vB.zw; if (max(o.x, o.y) > 0.0) discard; }
+  vec3 dir = normalize(vAirR), S = uAir[3].xyz; vec3 col; float a; float down = max(-dir.y, 0.02);
+  if (r < 1.0) {
+    float D = 0.30 * smoothstep(0.0, 0.08, age), t = D / down, side = 0.0; vec2 p = q + dir.xz * t, wp; float dw = D;
+    if (dot(p, p) > 1.0) { float A = max(dot(dir.xz, dir.xz), 1e-4), b = dot(q, dir.xz), c = dot(q, q) - 1.0; t = (-b + sqrt(max(b * b - A * c, 0.0))) / A; p = q + dir.xz * t; dw = t * down; side = 1.0; }
+    float sy = max(S.y, 0.15); vec2 sh = p + S.xz / sy * dw; float sun = side > 0.5 ? max(dot(-p, normalize(S.xz + 1e-4)), 0.0) * step(length(p + S.xz / sy * dw * 0.98 - p * 0.02), 1.02) : 1.0 - smoothstep(0.98, 1.04, length(sh)); float an = atan(p.y, p.x) / 6.2832 + 0.5, rp = length(p);
+    if (side > 0.5) { float st = n2(vec2(an * 160.0, dw * 14.0)), la = n2(vec2(an * 22.0, dw * 46.0)); col = vec3(0.30, 0.295, 0.285) * (0.35 + 0.5 * st + 0.35 * la) * (0.16 + 1.1 * sun) * (1.0 - 0.75 * dw / 0.30); }
+    else { float g = n2(p * 9.0 + vT.y * 9.0) * 0.5 + n2(p * 31.0) * 0.5, ck = max(crack(an, 1.0 + (1.0 - rp) * 1.2, 19.0, 1.4, 0.02, px * 1.5), crack(an, 1.0 + (1.0 - rp), 31.0, 0.7, 0.012, px * 1.5)); col = vec3(0.105, 0.105, 0.108) * (0.45 + 0.9 * g) * (0.30 + 0.9 * sun); col *= 1.0 - 0.8 * ck; col *= mix(0.45, 1.0, smoothstep(1.0, 0.72, rp)); }
+    a = 1.0; float lip = 1.0 - smoothstep(0.014, 0.014 + px, 1.0 - r); col = mix(col, RIM(q), lip * 0.9);
+  } else {
+    float an = atan(q.y, q.x) / 6.2832 + 0.5, ck = max(crack(an, r, 17.0, 1.35, 0.022, px), max(crack(an + 0.013, r, 41.0, 0.55, 0.013, px), crack(an + 0.03, r, 9.0, 1.45, 0.034, px))); float grow = 1.0 + 4.0 * smoothstep(0.03, 0.30, age); ck *= step(r, grow);
+    float ring = (1.0 - smoothstep(0.020, 0.020 + px, r - 1.0)), nn = n2(q * 4.0 + vT.y * 20.0) * 0.6 + n2(q * 13.0) * 0.4, film = (1.0 - smoothstep(1.0, 1.15 + 1.15 * nn, r)) * (0.35 + 0.65 * nn) * smoothstep(0.1, 0.8, age);
+    float rr = 1.16 + 0.10 * (n2(vec2(an * 40.0, vT.y * 9.0)) - 0.5), slab = (1.0 - smoothstep(0.008, 0.008 + px, abs(r - rr))) * step(0.42, n2(vec2(an * 26.0, 3.0 + vT.y))); ck = max(ck, slab * 0.8);
+    col = vec3(0.46, 0.455, 0.44) * (0.7 + 0.5 * nn); a = film * 0.62; col = mix(col, vec3(0.012), ck); a = max(a, ck * 0.92); ring *= 0.72 + 0.28 * step(0.3, n2(vec2(an * 60.0, vT.y * 30.0))); col = mix(col, RIM(q), ring * 0.95); a = max(a, ring); a *= 1.0 - smoothstep(2.2, 2.45, r);
+  }
+  if (a < 0.004) discard; gl_FragColor = vec4(col, 1.0);
+  #include <fog_fragment>
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  gl_FragColor = vec4(gl_FragColor.rgb * a, a);
+}`;function $(M,e,n){const r=new v.InstancedBufferGeometry;r.index=M.index,r.setAttribute("position",M.attributes.position),r.instanceCount=0;const i={};for(const o of n){const t=i[o]=new v.InstancedBufferAttribute(new Float32Array(e*4),4);t.setUsage(v.DynamicDrawUsage),r.setAttribute(o,t)}return[r,i]}const Y=(M,e,n,r)=>{const i=new v.Mesh(e,n);return i.frustumCulled=!1,i.renderOrder=r,i.userData.noShadow=i.userData.noReceive=!0,i.visible=!1,M.add(i),i};export class Press{static async load(){}constructor(e){this.ctx=e;const n=this.low=e.quality==="low",r=new v.CylinderGeometry(1,1,1,n?40:72,n?20:32,!0);if(r.translate(0,.5,0),[this.cg,this.ca]=$(r,D,["iP","iT"]),this.cols=Y(e.scene,this.cg,new v.ShaderMaterial({...W,name:"press column",defines:n?{LOW:1}:{},uniforms:O(),vertexShader:G,fragmentShader:H}),9),[this.pg,this.pa]=$(new v.PlaneGeometry(2,2),F,["iP","iT","iB"]),this.pits=Y(e.scene,this.pg,new v.ShaderMaterial({...W,name:"press pit",side:v.DoubleSide,uniforms:O(),vertexShader:Q,fragmentShader:K}),1),this.slots=Array.from({length:D-1},()=>({on:!1,hit:!1,t:0,at:new w,r:15,ground:0,kind:0,seed:0,roofs:[]})),this.whine={t:0,len:0,at:new w,r:15,seed:0},this.reset(),e.city&&e.city.L)for(const i of new Set(e.city.L.items.map(o=>o.k)))this.tops(i);e.bus.on("press",i=>{!e.warming&&i&&i.at&&this.press(i)}),e.bus.on("gunWhine",i=>{if(e.warming)return;const o=this.whine;o.len=o.t=i&&i.t||.34,o.seed=b(),o.has=this.target(o)})}target(e){const n=this.ctx.aim;return n&&n.target&&n.target.at?(n.target.at(e.at),e.r=n.target.r>4?Math.min(40,Math.max(12,n.target.r)):15,!0):!1}press({at:e,r:n=15,ground:r=0,roofs:i,kind:o="ground"}){let t=this.slots[0];for(const l of this.slots){if(!l.on){t=l;break}l.t>t.t&&(t=l)}if(t.on&&!t.hit&&this.hit(t),t.on=!0,t.hit=!1,t.t=0,t.at.copy(e),t.r=n,t.ground=r,t.kind=j[o]??0,t.name=o,t.seed=b(),t.roofs.length=0,i)for(const l of i)t.roofs.push(l);this.whine.t=0}tops(e){const n=this.kinds||=new Map;if(n.has(e))return n.get(e);const r=[];n.set(e,r);try{const i=this.ctx.city.constructor.kit.get(e+"_2"),o=i.attributes.position,t=i.index,l=t?t.count:o.count,f=[],a=(m,x)=>x.fromBufferAttribute(o,t?t.getX(m):m),s=new w,c=new w,h=new w,d=new w,u=new w;for(let m=0;m<l;m+=3){if(a(m,s),a(m+1,c),a(m+2,h),Math.max(s.y,c.y,h.y)-Math.min(s.y,c.y,h.y)>.4||s.y<20)continue;d.subVectors(c,s),u.subVectors(h,s);const x=d.z*u.x-d.x*u.z;if(x<=.01)continue;const P=[s,c,h].map(z=>z.x.toFixed(1)+","+z.y.toFixed(1)+","+z.z.toFixed(1)),y={y:s.y,s:x/2,k:new Set(P),b:[Math.min(s.x,c.x,h.x),Math.min(s.z,c.z,h.z),Math.max(s.x,c.x,h.x),Math.max(s.z,c.z,h.z)]};for(let z=f.length;z--;){const k=f[z];let q=0;for(const p of y.k)k.k.has(p)&&q++;if(!(q<2)){for(const p of k.k)y.k.add(p);y.s+=k.s;for(let p=0;p<4;p++)y.b[p]=p<2?Math.min(y.b[p],k.b[p]):Math.max(y.b[p],k.b[p]);f.splice(z,1)}}f.push(y)}for(const m of f){const x=m.b[2]-m.b[0],P=m.b[3]-m.b[1];x>8&&P>8&&m.s>.7*x*P&&r.push([m.y,...m.b])}}catch{}return r}roofsAt(e,n,r){const i=[],o=this.ctx.city,t=o&&o.things,l=o&&o.L&&o.L.items;if(!t||!l)return i;for(let f=0;f<l.length&&f<t.length;f++){const a=t[f],s=l[f];if(a.sky||a.hide||a.h<24||s.tilt||Math.hypot(a.x-e,a.z-n)>r+a.r*1.5)continue;const c=s.s||1,h=s.ry||0,d=Math.cos(h),u=Math.sin(h),m=e-s.x,x=n-s.z,P=d*m-u*x,y=u*m+d*x;for(const[z,k,q,p,S]of this.tops(s.k)){const Z=Math.max(k*c,Math.min(P,p*c)),E=Math.max(q*c,Math.min(y,S*c));if(Math.hypot(Z-P,E-y)>r*.9)continue;const B=(k+p)/2*c,R=(q+S)/2*c;i.push({y:(s.y||0)+z*c,x:s.x+d*B+u*R,z:s.z-u*B+d*R,w:(p-k)*c,d:(S-q)*c,ry:h})}}return i.sort((f,a)=>a.y-f.y).slice(0,6)}pit(e,n,r,i,o){const t=this.pi;this.pi=(t+1)%F,this.pn=Math.max(this.pn,t+1),this.pt[t]=0;const{iP:l,iT:f,iB:a}=this.pa;l.setXYZW(t,e,n,r,i);let s=1,c=0;if(o){s=Math.cos(o.ry||0),c=Math.sin(o.ry||0);const h=o.x-e,d=o.z-r;a.setXYZW(t,s*h-c*d,c*h+s*d,o.w/2,o.d/2)}else a.setXYZW(t,0,0,0,0);f.setXYZW(t,0,b(),s,c),l.needsUpdate=f.needsUpdate=a.needsUpdate=!0,this.young=1.2}flatten(e,n,r,i){const o=this.ctx.city,t=o&&o.things,l=o&&o.L&&o.L.items;if(!(!t||!l))for(let f=0;f<l.length&&f<t.length;f++){const a=t[f],s=/^mound/.test(l[f].k);a.hide||a.sky||!s&&!/^(litter|car|lamp)/.test(l[f].k)||Math.abs((a.y||0)-n)>12||Math.hypot(a.x-e,a.z-r)>i+(s?a.r*.7:/^litter/.test(l[f].k)?a.r*.9:0)||(a.hide=!0,this.flat.push(a))}}hit(e){e.hit=!0;const{ctx:n}=this,r=n.fx,{x:i,z:o}=e.at,t=e.r;this.flatten(i,e.ground,o,t),this.pit(i,e.ground,o,t,null);const l=this.roofsAt(i,o,t);l.length&&(e.roofs=l);for(const a of e.roofs)this.pit(i,a.y??a,o,t,a.w?a:null);if(n.cam.kick(e.kind?1.25:1.05,e.at),!r||!r.puff)return;const f=this.low?32:60;for(let a=0;a<f;a++){const s=(a+b()*.8)/f*A,c=Math.cos(s),h=Math.sin(s),d=t*g(3.2,6.6);T.set(i+c*t*1.02,e.ground+.5,o+h*t*1.02),r.puff(T,c*d,g(0,5),h*d,g(2.2,4),t*.35,t*g(.9,1.6),N,a%3?.36:.5,0,.2,2.2,e.ground)}T.set(i,e.ground+1.2,o),r.ring(T,t,t*4.2,.55,U,.75,0,[1.1,1.12,1.16],.07),e.name!=="ground"&&(T.set(i,e.at.y,o),r.ring(T,t*.96,t*2.7,.34,U,.95,1,[1.3,1.36,1.48],.045));for(const a of e.roofs){const s=typeof a=="number"?a:a.y;for(let c=this.low?6:12;c--;){const h=b()*A,d=t*g(1.2,2.6);T.set(i+Math.cos(h)*t,s+.6,o+Math.sin(h)*t),r.puff(T,Math.cos(h)*d,g(0,3),Math.sin(h)*d,g(1.4,2.6),t*.15,t*g(.4,.7),N,.42,0,.6,2.2)}}if(r.pcs&&e.t<.5)for(let a=this.low?14:32;a--;){const s=b()*A,c=t*Math.sqrt(b())*1.12,h=g(.25,.9)*(b()<.2?1.8:1),d=g(.3,.5),u=c>t?1:0;r.pcs.put(i+Math.cos(s)*c,e.ground+.4,o+Math.sin(s)*c,r.t,Math.cos(s)*26*u,g(12,26),Math.sin(s)*26*u,g(1.2,2.4),h,h*g(.6,1.1),h,u?34:150,d,d*.98,d*.95,0,b(),g(3,12),1,e.ground+h*.2)}}update(e){let n=0;const{iP:r,iT:i}=this.ca;for(const t of this.slots)if(t.on){if(t.t+=e,!t.hit&&t.t>=C*.85&&this.hit(t),t.t>=I){t.on=!1;continue}r.setXYZW(n,t.at.x,t.at.z,t.ground,t.r),i.setXYZW(n++,t.t,t.kind,t.at.y,t.seed)}const o=this.whine;if(o.t>0&&(o.t-=e,this.target(o)&&(o.has=!0),o.t>0&&o.has&&(r.setXYZW(n,o.at.x,o.at.z,0,o.r),i.setXYZW(n++,Math.min(1,1-o.t/o.len),2,o.at.y,o.seed))),this.cg.instanceCount=n,this.cols.visible=n>0,n&&(r.needsUpdate=i.needsUpdate=!0),this.young>0){this.young-=e;const t=this.pa.iT;for(let l=0;l<this.pn;l++)this.pt[l]+=e,t.setX(l,Math.min(5,this.pt[l]));if(this.young<=0)for(let l=0;l<this.pn;l++)t.setX(l,5);t.needsUpdate=!0}this.pg.instanceCount=this.pn,this.pits.visible=this.pn>0}reset(){for(const e of this.flat||=[])e.hide=!1;this.flat.length=0,this.pi=this.pn=0,this.young=0,this.pt=this.pt||new Float32Array(F),this.whine.t=0,this.whine.has=!1;for(const e of this.slots)e.on=!1,e.roofs.length=0;this.cg.instanceCount=this.pg.instanceCount=0,this.cols.visible=this.pits.visible=!1}}
