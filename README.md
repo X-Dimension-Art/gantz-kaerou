@@ -1,6 +1,6 @@
 # 帰ろう ・ LET'S GO HOME
 
-Tokyo is burning, and you fly a stolen alien machine. Shoot your way through the walkers and take Tae home. Runs in the browser on computer and phone, no install.
+Tokyo is burning, and you fly a stolen alien machine. Bring down two giant walkers with the Z-gun, then the black ball gives you a score. Runs in the browser on computer and phone, no install.
 
 **[Play it →](https://x-dimension-art.github.io/gantz-kaerou/)**
 
