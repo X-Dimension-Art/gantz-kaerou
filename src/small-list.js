@@ -1,0 +1,1 @@
+export const SMALL=new Set(["machine.glb","kurono.glb","walker-m.jpg","walker-n.jpg","craft-c.jpg","craft-n.jpg","craft-r.jpg","robot_c.webp","robot_n.webp","robot_o.webp","robot_e.webp","robot_lm.webp","city/conc.jpg","city/brk.jpg","city/puff.jpg","fx/atlas.webp"]);
